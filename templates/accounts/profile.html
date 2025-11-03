@@ -1,0 +1,35 @@
+<!-- templates/accounts/profile.html -->
+{% extends "base.html" %}
+{% load form_extras %}
+{% block title %}내 프로필{% endblock %}
+{% block content %}
+  <section class="mx-auto w-full max-w-2xl">
+    <div class="rounded-2xl border bg-white p-6 shadow-sm">
+      <h1 class="text-xl font-semibold">안녕하세요, {{ user.name }}님</h1>
+      <p class="mt-2 text-sm text-gray-600">이 페이지는 로그인한 사용자만 볼 수 있습니다.</p>
+
+      <dl class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="rounded-lg border p-4">
+          <dt class="text-xs uppercase text-gray-500">아이디</dt>
+          <dd class="text-sm font-medium">{{ user.name }}</dd>
+        </div>
+        <div class="rounded-lg border p-4">
+          <dt class="text-xs uppercase text-gray-500">이메일</dt>
+          <dd class="text-sm font-medium">{{ user.email|default:"-" }}</dd>
+        </div>
+        {% if user.nickname %}
+        <div class="rounded-lg border p-4">
+          <dt class="text-xs uppercase text-gray-500">닉네임</dt>
+          <dd class="text-sm font-medium">{{ user.nickname }}</dd>
+        </div>
+        {% endif %}
+        {% if user.phone %}
+        <div class="rounded-lg border p-4">
+          <dt class="text-xs uppercase text-gray-500">전화번호</dt>
+          <dd class="text-sm font-medium">{{ user.phone }}</dd>
+        </div>
+        {% endif %}
+      </dl>
+    </div>
+  </section>
+{% endblock %}

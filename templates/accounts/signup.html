@@ -1,0 +1,54 @@
+<!-- templates/accounts/signup.html -->
+{% extends "base.html" %}
+{% load form_extras %}
+{% block title %}회원가입{% endblock %}
+{% block content %}
+  {% include "_form_card.html" %}
+  {% block form_title %}회원가입{% endblock %}
+  {% block form_sub %}
+    <p class="mt-1 text-sm text-gray-500">이미 계정이 있으신가요?
+      <a class="underline" href="{% url 'login' %}">로그인</a>
+    </p>
+  {% endblock %}
+  {% block form_body %}
+    <form method="post" class="space-y-4" novalidate>
+      {% csrf_token %}
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="{{ form.name.id_for_label }}">이름</label>
+        {{ form.name|add_class:"block w-full rounded-lg border px-3 py-2" }}
+      </div>
+      {% if form.email %}
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="{{ form.email.id_for_label }}">이메일</label>
+        {{ form.email|add_class:"block w-full rounded-lg border px-3 py-2" }}
+      </div>
+      {% endif %}
+      {% if form.nickname %}
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="{{ form.nickname.id_for_label }}">닉네임</label>
+        {{ form.nickname|add_class:"block w-full rounded-lg border px-3 py-2" }}
+      </div>
+      {% endif %}
+      {% if form.phone %}
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="{{ form.phone.id_for_label }}">전화번호</label>
+        {{ form.phone|add_class:"block w-full rounded-lg border px-3 py-2" }}
+      </div>
+      {% endif %}
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="{{ form.password1.id_for_label }}">비밀번호</label>
+          {{ form.password1|add_class:"block w-full rounded-lg border px-3 py-2" }}
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="{{ form.password2.id_for_label }}">비밀번호 확인</label>
+          {{ form.password2|add_class:"block w-full rounded-lg border px-3 py-2" }}
+        </div>
+      </div>
+      <button type="submit"
+        class="w-full rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800">
+        가입하기
+      </button>
+    </form>
+  {% endblock %}
+{% endblock %}

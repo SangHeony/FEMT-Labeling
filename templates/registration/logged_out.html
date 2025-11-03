@@ -1,0 +1,14 @@
+<!-- templates/registration/logged_out.html -->
+{% extends "base.html" %}
+{% block title %}로그아웃{% endblock %}
+{% block content %}
+  <section class="mx-auto w-full max-w-md">
+    <div class="rounded-2xl border bg-white p-6 shadow-sm text-center">
+      <h1 class="text-xl font-semibold">로그아웃 되었습니다.</h1>
+      <a href="{% url 'login' %}"
+         class="mt-4 inline-block rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">
+        다시 로그인
+      </a>
+    </div>
+  </section>
+{% endblock %}
