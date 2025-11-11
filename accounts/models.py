@@ -2,6 +2,7 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
+from django.conf import settings
 
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -34,3 +35,48 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+    
+
+class AudioItem(models.Model):
+    
+    title = models.CharField(max_length=200)
+    file = models.TextField()  # S3 URL 저장
+    year = models.IntegerField(default=None)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return self.title
+
+class Annotation(models.Model):
+    FIVE_ELEMENTS = [
+        ("wood", "목(木)"),
+        ("fire", "화(火)"),
+        ("earth", "토(土)"),
+        ("metal", "금(金)"),
+        ("water", "수(水)"),
+        ("none", "미선택"),
+    ]
+    FEELS = [
+        ("warm", "따뜻함, 부드러움"),
+        ("fabulous", "화려함, 아름다움"),
+        ("harmonious", "포용력, 조화로움"),
+        ("frosty", "싸늘함, 쓸쓸함"),
+        ("dark", "어두움, 차가움"),
+        ("none", "미선택"),
+    ]
+
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    audio = models.ForeignKey(AudioItem, on_delete=models.CASCADE, related_name="annotations")
+    five_element = models.CharField(max_length=10, choices=FIVE_ELEMENTS)
+    feel = models.CharField(max_length=10, choices=FEELS)
+    
+    is_labeled = models.BooleanField(default=False)
+    is_played = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        unique_together = ("user", "audio")  # 같은 사용자가 같은 음원은 1번만 라벨링
+
+    def __str__(self):
+        return f"{self.user} - {self.audio} -> {self.is_labeled}"

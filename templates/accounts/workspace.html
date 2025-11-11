@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}작업환경{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full max-w-3xl">
+  <div class="rounded-2xl border bg-white p-6 shadow-sm">
+    <h1 class="text-xl font-semibold mb-3">Workspace</h1>
+    {% if audio and audio_url %}
+      <p class="text-sm text-gray-600 mb-3">
+        {% widthratio labeled_count total_count 100 as percent %}
+        진행 상황:
+        <strong>{{ labeled_count }}</strong> / {{ total_count }}
+        ({{ percent|floatformat:2 }}%)
+      </p>
+      <p class="text-sm text-gray-600 mb-2">
+        <strong>{{ audio.title }}</strong> ({{ audio.year|default:"-" }})
+      </p>
+
+      <!-- 네이티브 컨트롤(시크바) 숨김: 위치 이동 방지 -->
+      <audio id="audioPlayer"
+             preload="metadata"
+             playsinline
+             style="width:100%; height:0; opacity:0; position:absolute; pointer-events:none;"
+             controlslist="nodownload noplaybackrate noremoteplayback">
+        <source src="{{ audio_url }}" type="audio/wav">
+        <source src="{{ audio_url }}">
+      </audio>
+
+      <!-- 커스텀 진행바(읽기 전용) + 시간표시 -->
+      <div class="mt-2">
+        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden" aria-hidden="true">
+          <div id="progressFill" class="h-2 bg-gray-900" style="width:0%"></div>
+        </div>
+        <div class="mt-1 flex justify-between text-xs text-gray-500">
+          <span id="timeNow">00:00</span>
+          <span id="timeTotal">--:--</span>
+        </div>
+      </div>
+
+      <!-- 재생/일시정지 버튼만 제공 -->
+      <div class="mt-3 flex items-center gap-2">
+        <button id="btnPlay"
+                class="rounded-lg bg-gray-900 text-white px-4 py-2 text-sm font-medium hover:bg-gray-800">
+          ▶︎ 재생
+        </button>
+        <button id="btnPause"
+                class="rounded-lg bg-gray-200 text-gray-900 px-4 py-2 text-sm font-medium hover:bg-gray-300">
+          ⏸ 일시정지
+        </button>
+        <span class="text-xs text-gray-500 ml-2">*참고사항<br>진행바는 표시만 되며 위치 이동은 불가합니다.<br>또한, 음원이 모두 재생된 이후에 라벨링이 가능합니다.</span>
+      </div>
+
+      <!-- 라벨 폼 (끝까지 듣기 전엔 잠김) -->
+      <form id="labelForm" method="post" class="space-y-4 mt-6" action="">
+        {% csrf_token %}
+        <input type="hidden" name="audio_id" value="{{ audio.id }}">
+        <input type="hidden" name="listened" id="listenedFlag" value="0" />
+        <fieldset class="rounded-lg border p-4">
+          <legend class="px-2 text-sm font-medium text-gray-700">*음원의 느낌</legend>
+          <span class="text-xs text-red-500 ml-2">* 단일 선택이 아닌, 복수 개에 해당할 경우에는 미선택 체크</span>
+          <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-6">
+            {% for value, label in feel_choices %}
+            <label class="flex items-center gap-2 rounded-lg border px-3 py-2 hover:bg-gray-50">
+              <input type="radio" name="feel" value="{{value}}" /> <span class="text-sm">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="rounded-lg border p-4">
+          <legend class="px-2 text-sm font-medium text-gray-700">*오행 속성</legend>
+          <span class="text-xs text-red-500 ml-2">* 단일 선택이 아닌, 복수 개에 해당할 경우에는 미선택 체크</span>
+          <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-6">
+            {% for value, label in five_element_choices %}
+            <label class="flex items-center gap-2 rounded-lg border px-3 py-2 hover:bg-gray-50">
+              <input type="radio" name="five_element" value="{{value}}" /> <span class="text-sm">{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="flex justify-end">
+          <button type="submit"
+                  class="rounded-lg bg-gray-900 text-white px-4 py-2 text-sm font-medium hover:bg-gray-800">
+            저장
+          </button>
+        </div>
+      </form>
+
+      <script>
+        (function () {
+          const audio   = document.getElementById("audioPlayer");
+          const btnPlay = document.getElementById("btnPlay");
+          const btnPause= document.getElementById("btnPause");
+
+          const progressFill = document.getElementById("progressFill");
+          const timeNowEl    = document.getElementById("timeNow");
+          const timeTotalEl  = document.getElementById("timeTotal");
+
+          const form    = document.getElementById("labelForm");
+          //const radios  = form.querySelectorAll('input[type="radio"][name="label"]');
+          const radios  = form.querySelectorAll('input[type="radio"]');
+          // 두 그룹을 모두 지원: five_element, feel
+          const fiveRadios   = form.querySelectorAll('input[type="radio"][name="five_element"]');
+          const feelRadios = form.querySelectorAll('input[type="radio"][name="feel"]');
+          
+          const wraps   = form.querySelectorAll('[data-radio-wrap]');
+          const hint    = document.getElementById("radioHint");
+          const listenedFlag = document.getElementById("listenedFlag");
+
+          // 라디오 활성/비활성
+          function disableRadios() {
+            radios.forEach(r => r.disabled = true);
+            wraps.forEach(w => {
+              w.classList.add("cursor-not-allowed","bg-gray-50","text-gray-400","border");
+              w.classList.remove("hover:bg-gray-50");
+            });
+          }
+          function enableRadios() {
+            radios.forEach(r => r.disabled = false);
+            wraps.forEach(w => {
+              w.classList.remove("cursor-not-allowed","bg-gray-50","text-gray-400");
+              w.classList.add("hover:bg-gray-50");
+            });
+          }
+          disableRadios();
+
+
+          function groupChecked(radios) {
+            for (const r of radios) if (r.checked) return true;
+            return false;
+          }
+
+          // 시간 포맷
+          function fmt(t){
+            if (!isFinite(t)) return "--:--";
+            const m=Math.floor(t/60), s=Math.floor(t%60);
+            return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+          }
+
+          // 진행바 업데이트 (읽기 전용)
+          let maxProgress = 0;   // 사용자 청취 최대 시각(초) – 점프 방지
+          let endedOnce   = false;
+
+          audio.addEventListener("loadedmetadata", () => {
+            maxProgress = 0;
+            endedOnce = false;
+            listenedFlag.value = "0";
+            disableRadios();
+            if (hint) hint.textContent = "음원을 끝까지 재생하면 활성화됩니다.";
+            timeTotalEl.textContent = fmt(audio.duration);
+            timeNowEl.textContent = "00:00";
+            progressFill.style.width = "0%";
+          });
+
+          audio.addEventListener("timeupdate", () => {
+            // 정상 재생 중에는 maxProgress 갱신
+            if (!audio.seeking && !audio.paused && isFinite(audio.currentTime)) {
+              if (audio.currentTime > maxProgress) maxProgress = audio.currentTime;
+            }
+            // 진행 표시만 (시크 불가)
+            const ratio = (audio.duration && isFinite(audio.duration)) ? (audio.currentTime / audio.duration) : 0;
+            progressFill.style.width = (Math.min(1, Math.max(0, ratio)) * 100).toFixed(4) + "%";
+            timeNowEl.textContent = fmt(audio.currentTime);
+
+            // 앞으로 점프 시도 방지(개발자도구 등으로 currentTime 수정 시)
+            if (audio.currentTime > maxProgress + 1.0) {
+              audio.currentTime = maxProgress;
+            }
+          });
+
+          // 배속 변경 금지
+          audio.addEventListener("ratechange", () => {
+            if (audio.playbackRate !== 1) audio.playbackRate = 1;
+          });
+
+          // 재생/일시정지 버튼
+          btnPlay.addEventListener("click", () => { audio.play().catch(()=>{}); });
+          btnPause.addEventListener("click", () => { audio.pause(); });
+
+          // 오디오 종료 시 라디오 활성화
+          audio.addEventListener("ended", () => {
+            endedOnce = true;
+            listenedFlag.value = "1";
+            enableRadios();
+            progressFill.style.width = "100%";
+            timeNowEl.textContent = timeTotalEl.textContent;
+            if (hint) hint.textContent = "라벨을 선택할 수 있습니다.";
+          });
+
+          // 폼 제출 가드
+          form.addEventListener("submit", (e) => {
+            // if (!endedOnce) {
+            //   e.preventDefault();
+            //   alert("음원을 끝까지 재생한 후에만 저장할 수 있습니다.");
+            // }
+
+            if (!endedOnce || !groupChecked(fiveRadios) || !groupChecked(feelRadios)) {
+              e.preventDefault();
+              alert("음원을 끝까지 재생하여 오행과 감정 라벨을 모두 선택해야 저장할 수 있습니다.");
+            }
+          });
+
+          // 키보드 점프 방지(Arrow/Home/End 등)
+          document.addEventListener("keydown", (e) => {
+            const blocked = ["ArrowLeft","ArrowRight","Home","End","PageUp","PageDown","Space"];
+            if (blocked.includes(e.key)) e.preventDefault();
+          }, {capture:true});
+        })();
+      </script>
+    {% else %}
+      <div class="rounded border bg-amber-50 p-4 text-amber-900 text-sm">
+        재생할 음원이 없습니다.
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

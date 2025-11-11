@@ -4,12 +4,20 @@ from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from accounts.forms import EmailAuthenticationForm
 
+from django.conf import settings
+from django.conf.urls.static import static
+
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
-    path("accounts/login/", auth_views.LoginView.as_view(
+    path("", auth_views.LoginView.as_view(
         authentication_form=EmailAuthenticationForm,
         template_name="registration/login.html"
     ), name="login"),
     path("accounts/", include("django.contrib.auth.urls")),  # logout 등 나머지 auth URL들
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

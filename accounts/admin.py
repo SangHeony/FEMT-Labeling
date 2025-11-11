@@ -33,3 +33,19 @@ class CustomUserAdmin(UserAdmin):
     readonly_fields = ("last_login", "date_joined")
     list_per_page = 25
     date_hierarchy = "date_joined"
+
+
+
+from django.contrib import admin
+from .models import AudioItem, Annotation
+# (이미 CustomUser Admin 등록이 있다면 아래만 추가)
+@admin.register(AudioItem)
+class AudioItemAdmin(admin.ModelAdmin):
+    list_display = ("title", "file", "created_at")
+    search_fields = ("title",)
+
+@admin.register(Annotation)
+class AnnotationAdmin(admin.ModelAdmin):
+    list_display = ("user", "audio", "is_labeled", "created_at")
+    list_filter = ("five_element", 'feel')
+    search_fields = ("user__email", "audio__title")

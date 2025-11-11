@@ -27,6 +27,17 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
+CSRF_TRUSTED_ORIGINS = [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    # HTTPS/도메인 사용 시:
+    # "https://your-domain.com",
+    # "https://*.your-domain.com",
+]
+
+CSRF_COOKIE_SECURE = False
+SESSION_COOKIE_SECURE = False
+
 
 # Application definition
 
@@ -37,8 +48,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'main',     # add
     'accounts',    # add
+    'storages',    # add
 ]
 
 MIDDLEWARE = [
@@ -124,10 +135,21 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # config/settings.py
 AUTH_USER_MODEL = "accounts.CustomUser"
 
 # 로그인 후/로그아웃 후 이동 경로
-LOGIN_REDIRECT_URL = "accounts:profile"
+LOGIN_REDIRECT_URL = "accounts:workspace"
 LOGOUT_REDIRECT_URL = "login"
+
+
+# AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
+# AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
+# AWS_S3_REGION_NAME = 'ap-northeast-2'
+# AWS_STORAGE_BUCKET_NAME = 'femt-maestro'
+# PRESIGN_EXPIRES = 3600  # 1시간
+
+S3_PUBLIC_BASE_URL = "https://femt-maestro.s3.ap-northeast-2.amazonaws.com"
