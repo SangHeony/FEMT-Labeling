@@ -47,5 +47,5 @@ class AudioItemAdmin(admin.ModelAdmin):
 @admin.register(Annotation)
 class AnnotationAdmin(admin.ModelAdmin):
     list_display = ("user", "audio", "is_labeled", "created_at")
-    list_filter = ("five_element", 'feel')
+    list_filter = ("user__email","five_element", "feel")
     search_fields = ("user__email", "audio__title")
